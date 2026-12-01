@@ -12,13 +12,13 @@ const compiled = await build({
  minify:true, target:['safari16.4','chrome117','firefox119'], outdir:'dist',
  metafile:true, legalComments:'eof', chunkNames:'chunks/[name]-[hash]',
 });
-for(const x of ['style.css','index.html'])await cp('src/'+x,'dist/'+x);
+for(const x of ['style.css','nav.css','index.html'])await cp('src/'+x,'dist/'+x);
 await cp(lib+'/legacy/build/pdf.worker.min.mjs','dist/pdf.worker.mjs');
 for(const d of ['wasm','cmaps','standard_fonts','iccs'])await cp(lib+'/'+d,'dist/'+d,{recursive:true,filter:path=>!/(?:^|\/)quickjs-eval\./.test(path)});
 await mkdir('dist/licenses');
 await cp(lib+'/LICENSE','dist/licenses/pdfjs.txt');
 await cp('node_modules/pdf-lib/LICENSE.md','dist/licenses/pdf-lib.txt');
-let core=['./','./index.html','./style.css','./app.js'];
+let core=['./','./index.html','./style.css','./nav.css','./app.js'];
 for(const [name,metadata] of Object.entries(compiled.metafile.outputs)) {
  if(name.startsWith('dist/chunks/') && metadata.entryPoint!=='src/pdf.js' &&
     compiled.metafile.outputs['dist/app.js'].imports.some(i=>i.path===name&&i.kind!=='dynamic-import')) core.push('./'+name.slice(5));

@@ -39,6 +39,8 @@ export async function stampPdf(bytes, settings, draw, toBlob) {
       draw(c.getContext('2d'), c.width, c.height, settings);
       overlays.set(key, await doc.embedPng(await (await toBlob(c, 'image/png')).arrayBuffer()));
     }
+    // PDF rotation is clockwise in the viewer; drawImage rotation is counterclockwise in
+    // PDF user space. These are the bottom-left corners of the displayed CropBox.
     const [dx, dy] = ({0:[0,0],90:[w,0],180:[w,h],270:[0,h]})[r] || [0,0];
     page.drawImage(overlays.get(key),{ x:x+dx, y:y+dy, width:dw, height:dh, rotate:degrees(r) });
   }

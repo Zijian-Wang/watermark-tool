@@ -1,8 +1,8 @@
 const $ = id => document.getElementById(id);
-const ui = Object.fromEntries(['lang','stage','empty','preview','file','filebar','filename','paging','page','prev','next','pick','replace','watermark','size','angle','opacity','color','hex','export','reset','status','offline','offlineButton'].map(id=>[id,$(id)]));
+const ui = Object.fromEntries(['lang','stage','empty','preview','file','filebar','filename','paging','page','prev','next','pick','replace','watermark','size','angle','spacing','opacity','color','hex','export','reset','status','offline','offlineButton'].map(id=>[id,$(id)]));
 const copy = {
- zh:{title:'水印工具',intro:'给照片和 PDF 加上用途说明。文件在你的设备上处理，不上传。',preview:'预览',replace:'更换文件',drop:'拖放照片或 PDF 到这里',pick:'选择文件',formats:'JPG、PNG、WebP、PDF 等',prev:'上一页',next:'下一页',settings:'水印设置',reset:'重置',text:'水印文字',size:'字号',angle:'倾斜角度',opacity:'不透明度',color:'文字颜色',export:'下载加水印的文件',pdfNote:'水印会加到 PDF 的每一页。它不是脱敏或防编辑工具。',local:'无需登录 · 不上传文件',ready:'离线已就绪',saveOffline:'准备离线使用',saving:'正在准备离线资源…',offlineError:'离线资源未能保存，请联网后重试。',example:'仅供租房审核使用',reading:'正在打开文件…',working:'正在生成文件…',done:'文件已生成。',invalid:'无法打开这个文件。加密 PDF 不支持；打不开的 HEIC 或 RAW 可先转成 JPG。',tooLarge:'这张照片太大，浏览器无法原尺寸导出。请先缩小后重试。',failed:'导出失败，请重试或换一个较小的文件。'},
- en:{title:'Watermark',intro:'Add a usage note to photos and PDFs. Files are processed on your device, never uploaded.',preview:'Preview',replace:'Replace file',drop:'Drop a photo or PDF here',pick:'Choose file',formats:'JPG, PNG, WebP, PDF, and more',prev:'Previous',next:'Next',settings:'Watermark settings',reset:'Reset',text:'Watermark text',size:'Text size',angle:'Angle',opacity:'Opacity',color:'Text color',export:'Download watermarked file',pdfNote:'The watermark appears on every PDF page. This does not redact or prevent editing.',local:'No sign-in · No file uploads',ready:'Ready offline',saveOffline:'Make available offline',saving:'Saving offline resources…',offlineError:'Could not save resources. Reconnect and try again.',example:'For rental application review only',reading:'Opening file…',working:'Generating file…',done:'File ready.',invalid:'Could not open this file. Encrypted PDFs are unsupported. Convert unreadable HEIC or RAW files to JPG first.',tooLarge:'This photo is too large to export at full resolution in this browser. Resize it and try again.',failed:'Export failed. Try again or choose a smaller file.'}
+ zh:{title:'水印工具',intro:'给照片和 PDF 加上用途说明。文件在你的设备上处理，不上传。',preview:'预览',replace:'更换文件',drop:'拖放照片或 PDF 到这里',pick:'选择文件',formats:'JPG、PNG、WebP、PDF 等。HEIC 需浏览器支持。',prev:'上一页',next:'下一页',settings:'水印设置',reset:'重置',text:'水印文字',size:'字号',angle:'倾斜角度',spacing:'水印间距',opacity:'不透明度',color:'文字颜色',export:'下载加水印的文件',pdfNote:'水印会加到 PDF 的每一页。它不是脱敏或防编辑工具。',local:'无需登录 · 不上传文件',ready:'离线已就绪',saveOffline:'准备离线使用',saving:'正在准备离线资源…',offlineError:'离线资源未能保存，请联网后重试。',example:'仅供租房审核使用',reading:'正在打开文件…',working:'正在生成文件…',done:'文件已生成。',invalid:'无法打开这个文件。加密 PDF 不支持；打不开的 HEIC 或 RAW 可先转成 JPG。',tooLarge:'这张照片太大，浏览器无法原尺寸导出。请先缩小后重试。',failed:'导出失败，请重试或换一个较小的文件。'},
+ en:{title:'Watermark',intro:'Add a usage note to photos and PDFs. Files are processed on your device, never uploaded.',preview:'Preview',replace:'Replace file',drop:'Drop a photo or PDF here',pick:'Choose file',formats:'JPG, PNG, WebP, PDF and more. HEIC depends on your browser.',prev:'Previous',next:'Next',settings:'Watermark settings',reset:'Reset',text:'Watermark text',size:'Text size',angle:'Angle',spacing:'Watermark spacing',opacity:'Opacity',color:'Text color',export:'Download watermarked file',pdfNote:'The watermark appears on every PDF page. This does not redact or prevent editing.',local:'No sign-in · No file uploads',ready:'Ready offline',saveOffline:'Make available offline',saving:'Saving offline resources…',offlineError:'Could not save resources. Reconnect and try again.',example:'For rental application review only',reading:'Opening file…',working:'Generating file…',done:'File ready.',invalid:'Could not open this file. Encrypted PDFs are unsupported. Convert unreadable HEIC or RAW files to JPG first.',tooLarge:'This photo is too large to export at full resolution in this browser. Resize it and try again.',failed:'Export failed. Try again or choose a smaller file.'}
 };
 let lang = 'zh';
 try { if(localStorage.getItem('wmLanguage')==='en') lang='en'; } catch {}
@@ -20,32 +20,47 @@ function translate(switching=false){
  ui.offlineButton.textContent=t(offlineState);
  status(statusKey,statusError); paint();
 }
-function settings(){return {text:ui.watermark.value.trim(),size:+ui.size.value,angle:+ui.angle.value,opacity:+ui.opacity.value/100,color:ui.color.value};}
+function settings(){return {text:ui.watermark.value.trim(),size:+ui.size.value,angle:+ui.angle.value,spacing:+ui.spacing.value,opacity:+ui.opacity.value/100,color:ui.color.value};}
 export function draw(ctx,w,h,s){
  if(!s.text)return;
- const lines=s.text.split(/\r?\n/).filter(Boolean).slice(0,5);
+ const lines=s.text.split(/\r?\n/).filter(line=>line.trim());
  const a=s.angle*Math.PI/180;
  const font=Math.max(1,Math.min(w,h)*s.size/100);
- const max=Math.min(.87*w/Math.max(.001,Math.abs(Math.cos(a))),.87*h/Math.max(.001,Math.abs(Math.sin(a))));
+ const short=Math.min(w,h);
  ctx.save();
  ctx.translate(w/2,h/2);ctx.rotate(a);
  ctx.textAlign='center';ctx.textBaseline='middle';
  ctx.font='700 '+font+'px system-ui, sans-serif';
  const widest=Math.max(...lines.map(line=>ctx.measureText(line).width));
  const length=lines.length*1.19*font;
- const boundsX=Math.abs(Math.cos(a))*widest+Math.abs(Math.sin(a))*length;
- const boundsY=Math.abs(Math.sin(a))*widest+Math.abs(Math.cos(a))*length;
- const fit=Math.min(1,max/Math.max(1,widest),.9*w/Math.max(1,boundsX),.9*h/Math.max(1,boundsY));
- ctx.scale(fit,fit);
+ // Keep each phrase readable while leaving room to repeat in both directions.
+ const fit=Math.min(1,.62*short/Math.max(1,widest),.52*short/Math.max(1,length));
+ const sx=Math.max(.11*short,widest*fit+short*(.022+s.spacing*.0025));
+ const sy=Math.max(.10*short,length*fit+short*(.018+s.spacing*.0021));
+ const extentX=(Math.abs(Math.cos(a))*w+Math.abs(Math.sin(a))*h)/2;
+ const extentY=(Math.abs(Math.sin(a))*w+Math.abs(Math.cos(a))*h)/2;
+ // Prevent quadratic work on unusually elongated panoramas.
+ const budgetScale=Math.max(1,Math.sqrt((2*extentX/sx+3)*(2*extentY/sy+3)/2000));
+ const stepX=sx*budgetScale,stepY=sy*budgetScale;
  ctx.globalAlpha=s.opacity;ctx.fillStyle=s.color;
  ctx.shadowColor='rgba(0,0,0,.82)';ctx.shadowBlur=Math.max(1,font*.14*fit);ctx.shadowOffsetY=Math.max(1,font*.055*fit);
- lines.forEach((line,i)=>{ctx.direction=/^[^\p{L}]*[\p{Script=Arabic}\p{Script=Hebrew}]/u.test(line)?'rtl':'ltr';ctx.fillText(line,0,(i-(lines.length-1)/2)*font*1.19);});
+ ctx.font='700 '+(font*fit)+'px system-ui, sans-serif';
+ const directions=lines.map(line=>/^[^\p{L}]*[\p{Script=Arabic}\p{Script=Hebrew}]/u.test(line)?'rtl':'ltr');
+ const maxRow=Math.ceil(extentY/stepY);
+ const maxCol=Math.ceil(extentX/stepX);
+ for(let row=-maxRow;row<=maxRow;row++){
+  const stagger=Math.abs(row%2)*stepX*.5;
+  for(let col=-maxCol;col<=maxCol;col++)lines.forEach((line,i)=>{
+   ctx.direction=directions[i];
+   ctx.fillText(line,col*stepX+stagger,row*stepY+(i-(lines.length-1)/2)*font*fit*1.19);
+  });
+ }
  ctx.restore();
 }
 function paint(){
  const s=settings();
  ui.sizeVal=$('sizeVal');ui.angleVal=$('angleVal');ui.opacityVal=$('opacityVal');
- ui.sizeVal.value=s.size+'%'; ui.angleVal.value=s.angle+'°';ui.opacityVal.value=ui.opacity.value+'%';ui.hex.textContent=s.color.toUpperCase();
+ ui.sizeVal.value=s.size+'%'; ui.angleVal.value=s.angle+'°'; $('spacingVal').value=s.spacing+'%';ui.opacityVal.value=ui.opacity.value+'%';ui.hex.textContent=s.color.toUpperCase();
  const item=pageBitmap||source;
  ui.export.disabled=!item||busy||!s.text;
  if(!item)return;
@@ -121,12 +136,12 @@ ui.export.onclick=async()=>{
  }catch{if(mine===fileVersion)status('failed',true);}
  finally{busy=false;paint();}
 };
-for(const k of ['size','angle','opacity','color','watermark'])ui[k].addEventListener('input',paint);
+for(const k of ['size','angle','spacing','opacity','color','watermark'])ui[k].addEventListener('input',paint);
 ui.pick.onclick=ui.replace.onclick=()=>ui.file.click();
 ui.file.onchange=()=>{input(ui.file.files[0]);ui.file.value='';};
 ui.prev.onclick=()=>goPage(currentPage-1);ui.next.onclick=()=>goPage(currentPage+1);
 ui.lang.onclick=()=>{lang=lang==='zh'?'en':'zh';try{localStorage.setItem('wmLanguage',lang);}catch{} translate(true);};
-ui.reset.onclick=()=>{ui.watermark.value=t('example');ui.size.value='8';ui.angle.value='-32';ui.opacity.value='55';ui.color.value='#ffffff';paint();};
+ui.reset.onclick=()=>{ui.watermark.value=t('example');ui.size.value='8';ui.angle.value='-32';ui.spacing.value='35';ui.opacity.value='55';ui.color.value='#ffffff';paint();};
 for(const e of ['dragenter','dragover','dragleave','drop'])window.addEventListener(e,ev=>{if(ev.dataTransfer?.types.includes('Files'))ev.preventDefault();});
 ui.stage.ondragover=e=>{if(e.dataTransfer?.types.includes('Files'))ui.stage.classList.add('hot');};
 ui.stage.ondragleave=()=>ui.stage.classList.remove('hot');
