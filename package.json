@@ -1,0 +1,23 @@
+{
+  "name": "watermark-tool",
+  "version": "1.0.0",
+  "description": "Local-first bilingual image and PDF watermarking",
+  "scripts": {
+    "test": "npm run build && node --test test/*.test.mjs",
+    "build": "node build.mjs",
+    "start": "node serve.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "type": "module",
+  "dependencies": {
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "6.5.438"
+  },
+  "private": true,
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.65.1"
+  }
+}
