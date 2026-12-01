@@ -4,12 +4,20 @@ const cacheName=prefix+'__CACHE_HASH__';
 const marker=new URL('.offline-ready',scope).href;
 const core=__CORE__, full=__FULL__;
 const urls=paths=>paths.map(p=>new URL(p,scope).href);
-const allowed=new Set(urls([...core,...full]));
+const allowed=new Set(urls([...core,...full.map(x=>x[0])]));
 let preparing;
 async function prepare(cache){
  if(await cache.match(marker))return true;
- const list=urls(full);
- for(let i=0;i<list.length;i+=12) await cache.addAll(list.slice(i,i+12));
+ const response=await fetch(new URL('offline.pack',scope),{cache:'reload'});
+ if(!response.ok||!response.body)throw Error('Offline resources unavailable');
+ const decoded=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+ const end=full.at(-1);
+ if(decoded.byteLength!==end[1]+end[2])throw Error('Incomplete offline package');
+ for(let i=0;i<full.length;i+=20)await Promise.all(full.slice(i,i+20).map(([path,start,size,type])=>
+  cache.put(new URL(path,scope),new Response(decoded.slice(start,start+size),{
+   headers:{'Content-Type':type,'X-Content-Type-Options':'nosniff'},
+  }))
+ ));
  await cache.put(marker,new Response('ready'));
  return true;
 }
